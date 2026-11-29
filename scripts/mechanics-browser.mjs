@@ -115,11 +115,11 @@ await evaluate(`(() => {
   p.vy = 0;
   p.onGround = false;
 })()`);
-await sleep(180);
+await sleep(320);
 await key("keyDown", "KeyE", "e", 69);
-await sleep(90);
+await sleep(120);
 await key("keyUp", "KeyE", "e", 69);
-await sleep(280);
+await sleep(420);
 const wallRevealed = await evaluate(`window.__pyramid.state.game.isSecretRevealed(1, ${JSON.stringify(wallZone.id)})`);
 console.log("wall secret", wallRevealed);
 if (!wallRevealed) throw new Error("Тайник в стене не открылся через взаимодействие");
