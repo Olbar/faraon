@@ -157,6 +157,46 @@ if (room1.status !== "complete" || room1.collected < 6) {
   throw new Error("Сбор предметов через сцену не сработал");
 }
 
+const batCollision = await evaluate(`(async () => {
+  const app = window.__pyramid;
+  const { getEnemyState } = await import('./src/enemies.js');
+  const g = app.state.game;
+  g.setHealth(g.maxHealth);
+  const p = app.state.player;
+  p.health = g.maxHealth;
+  p.invulnerable = 0;
+  const bat = g.room.enemies.find((enemy) => enemy.kind === 'bat');
+  const state = getEnemyState(bat, app.state.hazardTime * g.difficultyData.hazardSpeed);
+  p.x = state.x - p.width / 2;
+  p.y = state.y - p.height / 2;
+  p.vx = 0; p.vy = 0; p.onGround = false;
+  return { before: g.health, id: bat.id };
+})()`);
+await sleep(700);
+const afterBat = await evaluate("window.__pyramid.state.game.health");
+console.log("bat collision", batCollision, afterBat);
+if (afterBat >= batCollision.before) throw new Error("Летучая мышь не наносит урон");
+
+const scarabCollision = await evaluate(`(async () => {
+  const app = window.__pyramid;
+  const { getEnemyState } = await import('./src/enemies.js');
+  const g = app.state.game;
+  const p = app.state.player;
+  g.setHealth(g.maxHealth);
+  p.health = g.maxHealth;
+  p.invulnerable = 0;
+  const scarab = g.room.enemies.find((enemy) => enemy.kind === 'scarab');
+  const state = getEnemyState(scarab, app.state.hazardTime * g.difficultyData.hazardSpeed);
+  p.x = state.x - p.width / 2;
+  p.y = state.y - p.height / 2;
+  p.vx = 0; p.vy = 0; p.onGround = false;
+  return { before: g.health, id: scarab.id };
+})()`);
+await sleep(700);
+const afterScarab = await evaluate("window.__pyramid.state.game.health");
+console.log("scarab collision", scarabCollision, afterScarab);
+if (afterScarab >= scarabCollision.before) throw new Error("Скарабей не наносит урон");
+
 const fallCheck = await evaluate(`(() => {
   const app = window.__pyramid;
   const g = app.state.game;

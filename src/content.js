@@ -340,8 +340,8 @@ const BASE_LAYOUTS = [
       },
     ],
     chasms: [
-      { x: 150, w: 80 },
-      { x: 720, w: 80 },
+      { x: 150, w: 100 },
+      { x: 720, w: 100 },
     ],
     plates: [
       { x: 188, y: 500, w: 44, h: 12 },
@@ -374,8 +374,8 @@ const BASE_LAYOUTS = [
       },
     ],
     chasms: [
-      { x: 170, w: 80 },
-      { x: 800, w: 80 },
+      { x: 170, w: 100 },
+      { x: 800, w: 100 },
     ],
     plates: [
       { x: 118, y: 450, w: 44, h: 12 },
@@ -408,8 +408,8 @@ const BASE_LAYOUTS = [
       },
     ],
     chasms: [
-      { x: 180, w: 80 },
-      { x: 620, w: 80 },
+      { x: 180, w: 100 },
+      { x: 620, w: 100 },
     ],
     plates: [
       { x: 486, y: 480, w: 44, h: 12 },
@@ -443,8 +443,8 @@ const BASE_LAYOUTS = [
       },
     ],
     chasms: [
-      { x: 160, w: 80 },
-      { x: 750, w: 80 },
+      { x: 160, w: 100 },
+      { x: 750, w: 100 },
     ],
     plates: [
       { x: 146, y: 520, w: 44, h: 12 },
@@ -537,8 +537,7 @@ function findSafeClimbX(platform, floors, width, floorHazards = []) {
   return null;
 }
 
-function createClimbables(platforms, floors, chasms, hazards) {
-  const ordered = [...platforms].sort((a, b) => a.y - b.y);
+function createClimbables(platforms, floors, chasms, hazards) {  const ordered = [...platforms].sort((a, b) => a.y - b.y);
   const usedPlatforms = new Set();
   const ladders = [];
   const ropes = [];
@@ -578,6 +577,57 @@ function createClimbables(platforms, floors, chasms, hazards) {
   if (rope) ropes.push(rope);
 
   return { ladders, ropes };
+}
+
+function createEnemies(roomId, index, platforms, start) {
+  const batOne = {
+    id: `room-${roomId}-bat-1`,
+    kind: "bat",
+    x: 320 + ((index * 37) % 140),
+    y: 252 + (index % 4) * 18,
+    w: 52,
+    h: 34,
+    amplitudeX: 72 + (index % 3) * 12,
+    amplitudeY: 22 + (index % 4) * 5,
+    speed: 0.82 + (index % 3) * 0.12,
+    phase: index * 0.63,
+  };
+
+  const batTwo = {
+    id: `room-${roomId}-bat-2`,
+    kind: "bat",
+    x: 835 - ((index * 29) % 130),
+    y: 306 + (index % 3) * 21,
+    w: 48,
+    h: 32,
+    amplitudeX: 66 + (index % 4) * 11,
+    amplitudeY: 24 + (index % 3) * 7,
+    speed: 0.95 + (index % 2) * 0.18,
+    phase: 2.1 + index * 0.41,
+  };
+
+  const candidates = platforms
+    .filter((platform) => platform.w >= 140 && platform.y >= 360)
+    .sort(
+      (a, b) =>
+        Math.hypot(b.x + b.w / 2 - start.x, b.y - start.y) -
+        Math.hypot(a.x + a.w / 2 - start.x, a.y - start.y),
+    );
+  const anchor = candidates[0] ?? platforms[0];
+  const scarab = {
+    id: `room-${roomId}-scarab-1`,
+    kind: "scarab",
+    x: Math.round(anchor.x + anchor.w / 2),
+    y: Math.round(anchor.y - 16),
+    w: 46,
+    h: 30,
+    range: Math.max(28, Math.min(62, Math.round((anchor.w - 70) / 2))),
+    speed: 0.9 + (index % 3) * 0.14,
+    phase: 0.7 + index * 0.37,
+    supportY: anchor.y,
+  };
+
+  return [batOne, batTwo, scarab];
 }
 
 function itemPosition(platform) {
@@ -634,6 +684,7 @@ export const ROOMS = ROOM_SEEDS.map((seed, index) => {
     chasms,
     layout.hazards,
   );
+  const enemies = createEnemies(id, index, uniquePlatforms, { x: 90, y: 590 });
 
   const itemNames = RELIC_NAMES.slice(index * 5, index * 5 + 5);
   const itemTypes = ["relic", "relic", "secret", "secret", "key"];
@@ -726,6 +777,7 @@ export const ROOMS = ROOM_SEEDS.map((seed, index) => {
     ladders,
     ropes,
     climbables: [...ladders, ...ropes],
+    enemies,
     hazards: layout.hazards.map((hazard) => ({ ...hazard })),
     puzzle: {
       plates: layout.plates.map((plate, plateIndex) => ({

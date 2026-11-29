@@ -17,6 +17,7 @@ import {
 } from "./game.js";
 import { createPlayer, PLAYER_PHYSICS } from "./player.js";
 import { getHazardState } from "./hazards.js";
+import { getEnemyState } from "./enemies.js";
 import { GameRenderer } from "./renderer.js";
 import {
   APP_TEXT,
@@ -587,6 +588,7 @@ function updatePlaying(delta) {
   checkCollectibles();
   checkPuzzlePlates();
   checkHazards();
+  checkEnemies();
   updateInteractionPrompt();
 
   const keyboardInput = state.keyboard.getInput();
@@ -747,6 +749,36 @@ function checkPuzzlePlates() {
   }
 }
 
+function damagePlayerFrom(sourceX) {
+  const { game, player } = state;
+  if (!game || !player) return false;
+  const damaged = player.damage(game.difficultyData.damage);
+  if (!damaged) return false;
+
+  if (Number.isFinite(sourceX)) {
+    player.vx = player.x + player.width / 2 < sourceX ? -280 : 280;
+    player.vy = Math.min(player.vy, -260);
+  }
+
+  game.setHealth(player.health);
+  game.autosave();
+  state.renderer.setShake(13);
+  state.renderer.setFlash(0.34, "207,98,108");
+  state.renderer.spawnDustBurst(player.x + player.width / 2, player.y + player.height);
+  state.sound.play("damage");
+  vibrate([30, 40, 30]);
+  refreshHud();
+
+  if (player.health <= 0) {
+    showDefeat();
+    return true;
+  }
+
+  toast(DYNAMIC_TEXT.healthLost(player.health), "warning");
+  flashAutosave();
+  return true;
+}
+
 function checkHazards() {
   const { game, player } = state;
   if (!game || !player || player.invulnerable > 0) return;
@@ -769,26 +801,34 @@ function checkHazards() {
       hitbox.h += 8;
     }
     if (!rectsOverlap(playerBounds, hitbox)) continue;
+    damagePlayerFrom(hitbox.x + hitbox.w / 2);
+    return;
+  }
+}
 
-    const damaged = player.damage(game.difficultyData.damage);
-    if (!damaged) return;
+function checkEnemies() {
+  const { game, player } = state;
+  if (!game || !player || player.invulnerable > 0) return;
+  const room = game.room;
+  const playerBounds = {
+    x: player.x + 6,
+    y: player.y + 7,
+    w: player.width - 12,
+    h: player.height - 10,
+  };
+  const enemyTime = state.hazardTime * game.difficultyData.hazardSpeed;
 
-    game.setHealth(player.health);
-    game.autosave();
-    state.renderer.setShake(13);
-    state.renderer.setFlash(0.34, "207,98,108");
-    state.renderer.spawnDustBurst(player.x + player.width / 2, player.y + player.height);
-    state.sound.play("damage");
-    vibrate([30, 40, 30]);
-    refreshHud();
-
-    if (player.health <= 0) {
-      showDefeat();
-      return;
-    }
-
-    toast(DYNAMIC_TEXT.healthLost(player.health), "warning");
-    flashAutosave();
+  for (const enemy of room.enemies) {
+    const enemyState = getEnemyState(enemy, enemyTime);
+    if (!enemyState.active || !enemyState.bounds) continue;
+    const hitbox = {
+      x: enemyState.bounds.x + 4,
+      y: enemyState.bounds.y + 3,
+      w: Math.max(8, enemyState.bounds.w - 8),
+      h: Math.max(8, enemyState.bounds.h - 6),
+    };
+    if (!rectsOverlap(playerBounds, hitbox)) continue;
+    damagePlayerFrom(enemyState.x);
     return;
   }
 }
