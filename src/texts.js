@@ -500,6 +500,19 @@ export const APP_TEXT = Object.freeze({
   inventoryOpen: () => "Инвентарь открыт.",
   pauseOpen: () => "Игра приостановлена.",
   touchInteract: () => "Взаимодействие",
+  adButton: () => "Реклама",
+  adButtonGain: () => "+1 жизнь",
+  adButtonAria: () => "Посмотреть рекламу и получить одну жизнь",
+  adButtonTitle: () => "Посмотреть рекламу и получить одну жизнь",
+  adLoading: () => "Загрузка рекламы",
+  adFull: () => "Здоровье полное",
+  adUnavailable: () => "Реклама сейчас недоступна. Попробуйте позже.",
+  adUnavailableTitle: () => "Реклама доступна на Пикабу Игры",
+  adPlatformNote: () => "Только на Пикабу Игры",
+  adReward: (lives) => `Реклама просмотрена: +${lives} жизнь.`,
+  adNoReward: () => "Реклама закрыта раньше времени. Награда не начислена.",
+  adError: () => "Не удалось запустить рекламу. Попробуйте позже.",
+  adStarted: () => "Запускаем рекламу. Игра приостановлена.",
 });
 
 export function getAllAppMessageSamples() {
@@ -562,6 +575,19 @@ export function getAllAppMessageSamples() {
     APP_TEXT.inventoryOpen(),
     APP_TEXT.pauseOpen(),
     APP_TEXT.touchInteract(),
+    APP_TEXT.adButton(),
+    APP_TEXT.adButtonGain(),
+    APP_TEXT.adButtonAria(),
+    APP_TEXT.adButtonTitle(),
+    APP_TEXT.adLoading(),
+    APP_TEXT.adFull(),
+    APP_TEXT.adUnavailable(),
+    APP_TEXT.adUnavailableTitle(),
+    APP_TEXT.adPlatformNote(),
+    APP_TEXT.adReward(1),
+    APP_TEXT.adNoReward(),
+    APP_TEXT.adError(),
+    APP_TEXT.adStarted(),
   ];
 }
 

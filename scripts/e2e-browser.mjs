@@ -44,6 +44,33 @@ const cdp = new Cdp(ws);
 await cdp.send("Page.enable");
 await cdp.send("Runtime.enable");
 await cdp.send("Log.enable");
+await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+  source: `
+    window.__adCalls = { init: 0, started: 0, canShow: 0, show: 0 };
+    window.PkbSDK = {
+      init: async () => {
+        window.__adCalls.init += 1;
+        return {
+          gameStarted() { window.__adCalls.started += 1; },
+          ads: {
+            rewarded: {
+              isSupported: true,
+              canShow: async () => {
+                window.__adCalls.canShow += 1;
+                return true;
+              },
+              show: async () => {
+                window.__adCalls.show += 1;
+                await new Promise((resolve) => setTimeout(resolve, 120));
+                return { rendered: true, reward: true };
+              },
+            },
+          },
+        };
+      },
+    };
+  `,
+});
 
 async function evaluate(expression) {
   const result = await cdp.send("Runtime.evaluate", {
@@ -107,6 +134,41 @@ const start = await evaluate(`(() => {
   return { x: p.x, y: p.y, room: window.__pyramid.state.game.currentRoom };
 })()`);
 console.log("start", start);
+
+const adBefore = await evaluate(`(() => {
+  const app = window.__pyramid;
+  app.state.game.health = 1;
+  app.state.player.health = 1;
+  app.state.hudSignature = "";
+  app.refreshHud();
+  const button = document.querySelector("#ad-reward");
+  return { health: app.state.game.health, disabled: button.disabled, state: button.dataset.state };
+})()`);
+await evaluate("document.querySelector('#ad-reward').click()");
+await sleep(600);
+const adAfter = await evaluate(`(() => {
+  const app = window.__pyramid;
+  return {
+    health: app.state.game.health,
+    showing: app.state.ads.showing,
+    calls: window.__adCalls,
+  };
+})()`);
+console.log("rewarded ad", adBefore, adAfter);
+if (adBefore.disabled || adBefore.state !== "ready") {
+  throw new Error("Кнопка рекламы не активировалась");
+}
+if (adAfter.health !== 2 || adAfter.calls.show !== 1 || adAfter.showing) {
+  throw new Error("Реклама не начислила жизнь");
+}
+await evaluate(`(() => {
+  const app = window.__pyramid;
+  app.state.game.health = app.state.game.maxHealth;
+  app.state.player.health = app.state.game.health;
+  app.state.hudSignature = "";
+  app.refreshHud();
+})()`);
+await sleep(120);
 
 await key("keyDown", "ArrowRight", "ArrowRight", 39);
 await sleep(500);
@@ -363,6 +425,36 @@ const pageChecks = await evaluate(`(() => {
 })()`);
 console.log("touch layout", pageChecks);
 if (pageChecks.overlaps) throw new Error("Сенсорные кнопки перекрывают сцену в портрете");
+
+const mobileAdBefore = await evaluate(`(() => {
+  const app = window.__pyramid;
+  app.state.game.health = 1;
+  app.state.player.health = 1;
+  app.state.hudSignature = "";
+  app.refreshHud();
+  const button = document.querySelector('#ad-reward');
+  const rect = button.getBoundingClientRect();
+  return {
+    health: app.state.game.health,
+    disabled: button.disabled,
+    state: button.dataset.state,
+    width: Math.round(rect.width),
+    height: Math.round(rect.height),
+  };
+})()`);
+await evaluate("document.querySelector('#ad-reward').click()");
+await sleep(600);
+const mobileAdAfter = await evaluate(`(() => ({
+  health: window.__pyramid.state.game.health,
+  showing: window.__pyramid.state.ads.showing,
+}))()`);
+console.log("mobile rewarded ad", mobileAdBefore, mobileAdAfter);
+if (mobileAdBefore.disabled || mobileAdBefore.width !== 42) {
+  throw new Error("Мобильная кнопка рекламы имеет неверный размер или состояние");
+}
+if (mobileAdAfter.health !== 2 || mobileAdAfter.showing) {
+  throw new Error("Мобильная реклама не начислила жизнь");
+}
 
 const exceptions = cdp.events.filter((event) => event.method === "Runtime.exceptionThrown");
 const errors = cdp.events.filter(

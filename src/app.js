@@ -18,6 +18,7 @@ import {
 import { createPlayer, PLAYER_PHYSICS } from "./player.js";
 import { getHazardState } from "./hazards.js";
 import { getEnemyState } from "./enemies.js";
+import { AD_REWARD_LIVES, initPikabuSdk, requestRewardedReward } from "./ads.js";
 import { GameRenderer } from "./renderer.js";
 import {
   APP_TEXT,
@@ -298,6 +299,12 @@ const state = {
   nearSecret: null,
   hazardTime: 0,
   endingOpen: false,
+  ads: {
+    sdk: null,
+    ready: false,
+    loading: true,
+    showing: false,
+  },
 };
 
 state.controls = new CompositeControls(state.keyboard, state.touch);
@@ -542,7 +549,7 @@ function travelFromMap(roomId) {
 /* Игровой цикл */
 
 function isPaused() {
-  return state.hidden || state.screenStack.length > 0 || document.hidden;
+  return state.hidden || state.screenStack.length > 0 || document.hidden || state.ads.showing;
 }
 
 function loop(now) {
@@ -989,6 +996,7 @@ function handleInteract() {
 function refreshHud() {
   const game = state.game;
   if (!game) return;
+  updateAdButton();
   const health = Math.max(0, Math.min(game.maxHealth, game.health));
   const signature = [
     game.currentRoom,
@@ -1021,6 +1029,124 @@ function refreshHud() {
   }
   const healthContainer = $("#hud-health");
   healthContainer.setAttribute("aria-label", APP_TEXT.healthAria(health, game.maxHealth));
+}
+
+function updateAdButton() {
+  const button = $("#ad-reward");
+  if (!button) return;
+  const { sdk, ready, loading, showing } = state.ads;
+  const game = state.game;
+  if (!game || state.mode !== "playing") {
+    button.hidden = true;
+    return;
+  }
+  button.hidden = false;
+
+  const rewarded = sdk?.ads?.rewarded;
+  const supported = Boolean(ready && rewarded?.isSupported);
+  const full = game.health >= game.maxHealth;
+  let buttonState = "loading";
+  let title = APP_TEXT.adButton();
+  let note = APP_TEXT.adButtonGain();
+
+  if (!loading && !supported) {
+    buttonState = "unavailable";
+    note = APP_TEXT.adPlatformNote();
+  } else if (!loading && full) {
+    buttonState = "full";
+    note = APP_TEXT.adFull();
+  } else if (supported) {
+    buttonState = "ready";
+  }
+
+  button.dataset.state = buttonState;
+  button.disabled = loading || showing || !supported || full;
+  const accessibleLabel =
+    buttonState === "unavailable"
+      ? APP_TEXT.adUnavailableTitle()
+      : buttonState === "full"
+        ? APP_TEXT.adFull()
+        : APP_TEXT.adButtonAria();
+  button.setAttribute("aria-label", accessibleLabel);
+  button.title = accessibleLabel;
+  const titleNode = $("#ad-reward-title");
+  const noteNode = $("#ad-reward-note");
+  if (titleNode) titleNode.textContent = title;
+  if (noteNode) noteNode.textContent = note;
+}
+
+async function handleAdRewardClick() {
+  const { game, player, ads } = state;
+  if (!game || !player || ads.showing) return;
+  if (!ads.ready || !ads.sdk?.ads?.rewarded?.isSupported) {
+    toast(APP_TEXT.adUnavailable(), "warning");
+    return;
+  }
+  if (game.health >= game.maxHealth) {
+    toast(APP_TEXT.adFull(), "secret");
+    return;
+  }
+
+  ads.showing = true;
+  $("#ad-reward")?.blur();
+  state.touch.releaseAll();
+  state.keyboard.releaseAll();
+  state.sound.ensure();
+  state.sound.play("click");
+  updateAdButton();
+
+  let result;
+  try {
+    result = await requestRewardedReward(ads.sdk);
+  } catch {
+    result = { reward: false, rendered: false, reason: "SHOW_ERROR" };
+  }
+
+  ads.showing = false;
+  state.lastFrame = performance.now();
+  state.interactPrev = true;
+
+  if (result.reward) {
+    game.heal(AD_REWARD_LIVES);
+    player.health = game.health;
+    game.autosave();
+    state.hudSignature = "";
+    refreshHud();
+    toast(APP_TEXT.adReward(AD_REWARD_LIVES), "secret");
+    state.sound.play("item");
+    state.renderer.setFlash(0.16, "121,201,184");
+    flashAutosave();
+  } else if (result.reason === "NO_REWARD") {
+    toast(APP_TEXT.adNoReward(), "warning");
+  } else if (result.reason === "UNAVAILABLE" || result.reason === "NOT_SUPPORTED") {
+    toast(APP_TEXT.adUnavailable(), "warning");
+  } else {
+    toast(APP_TEXT.adError(), "warning");
+  }
+  updateAdButton();
+}
+
+async function initAds() {
+  state.ads.loading = true;
+  updateAdButton();
+  try {
+    const sdk = await initPikabuSdk();
+    state.ads.sdk = sdk;
+    state.ads.ready = Boolean(sdk?.ads?.rewarded?.isSupported);
+    if (state.ads.ready) {
+      try {
+        sdk.gameStarted?.();
+      } catch {
+        // Реклама уже доступна; сбой уведомления платформы не блокирует игру.
+      }
+    }
+  } catch {
+    state.ads.sdk = null;
+    state.ads.ready = false;
+  } finally {
+    state.ads.loading = false;
+    updateAdButton();
+  }
 }
 
 function showRoomBanner(kicker, name, subtitle) {
@@ -1714,6 +1840,8 @@ function bindUi() {
     });
   }
 
+  $("#ad-reward").addEventListener("click", handleAdRewardClick);
+
   $("#pause-resume").addEventListener("click", () => closeScreen("pause-screen"));
   $("#pause-save").addEventListener("click", () => {
     if (!state.game) return;
@@ -1890,6 +2018,7 @@ function init() {
   updateSettingsUi();
   updateMenu();
   bindUi();
+  initAds();
   requestAnimationFrame((now) => {
     state.lastFrame = now;
     loop(now);

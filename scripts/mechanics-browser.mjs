@@ -49,6 +49,22 @@ const key = async (type, code, value, vk) =>
 
 await send("Page.enable");
 await send("Runtime.enable");
+await send("Page.addScriptToEvaluateOnNewDocument", {
+  source: `
+    window.PkbSDK = {
+      init: async () => ({
+        gameStarted() {},
+        ads: {
+          rewarded: {
+            isSupported: true,
+            canShow: async () => true,
+            show: async () => ({ rendered: true, reward: true }),
+          },
+        },
+      }),
+    };
+  `,
+});
 await send("Emulation.setDeviceMetricsOverride", {
   width: 1280,
   height: 800,

@@ -41,4 +41,13 @@ describe("контракт разметки и приложения", () => {
     assert.match(html, /data-ui="map"/);
     assert.match(html, /data-ui="hint"/);
   });
+
+  it("содержит кнопку rewarded-рекламы за жизнь", () => {
+    assert.match(html, /id="ad-reward"/);
+    assert.match(html, /class="stage-ad"/);
+    assert.match(html, /\+1 жизнь/);
+    assert.match(html, /disabled/);
+    assert.match(app, /initPikabuSdk/);
+    assert.match(app, /requestRewardedReward/);
+  });
 });
