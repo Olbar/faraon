@@ -5,6 +5,7 @@ import {
   loadPikabuSdk,
   requestRewardedReward,
 } from "../src/ads.js";
+import { APP_TEXT } from "../src/texts.js";
 
 describe("реклама Pikabu Games за жизни", () => {
   it("выдаёт ровно одну жизнь за успешный просмотр", async () => {
@@ -84,5 +85,24 @@ describe("реклама Pikabu Games за жизни", () => {
     const PkbSDK = { init: async () => ({}) };
     const sdk = await loadPikabuSdk({ windowRef: { PkbSDK } });
     assert.equal(sdk, PkbSDK);
+  });
+
+  it("не упоминает площадку в текстах кнопки восстановления", () => {
+    const labels = [
+      APP_TEXT.adButton(),
+      APP_TEXT.adButtonGain(),
+      APP_TEXT.adButtonAria(),
+      APP_TEXT.adButtonTitle(),
+      APP_TEXT.adLoading(),
+      APP_TEXT.adFull(),
+      APP_TEXT.adUnavailable(),
+      APP_TEXT.adUnavailableTitle(),
+      APP_TEXT.adReward(1),
+      APP_TEXT.adNoReward(),
+      APP_TEXT.adError(),
+      APP_TEXT.adStarted(),
+    ].join(" ");
+    assert.match(labels, /Восстановить жизни/);
+    assert.doesNotMatch(labels, /Пикаб/i);
   });
 });

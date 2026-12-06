@@ -585,6 +585,7 @@ p {
   aspect-ratio: 16 / 9;
   max-height: 100%;
   overflow: hidden;
+  contain: layout paint;
   border: 1px solid rgba(228, 189, 107, 0.32);
   background: #100b16;
   box-shadow:
@@ -640,16 +641,15 @@ p {
   position: absolute;
   inset: 0;
   z-index: 3;
-  opacity: 0.16;
+  opacity: 0.9;
   pointer-events: none;
   background: repeating-linear-gradient(
     0deg,
-    rgba(255, 255, 255, 0.035) 0,
-    rgba(255, 255, 255, 0.035) 1px,
+    rgba(255, 255, 255, 0.018) 0,
+    rgba(255, 255, 255, 0.018) 1px,
     transparent 1px,
     transparent 3px
   );
-  mix-blend-mode: overlay;
 }
 
 .stage-ad {
@@ -662,6 +662,7 @@ p {
   gap: 0.5rem;
   min-height: 40px;
   padding: 0.28rem 0.7rem 0.28rem 0.34rem;
+  max-width: 220px;
   border: 1px solid rgba(228, 189, 107, 0.46);
   border-radius: 999px;
   color: var(--gold-bright);
@@ -671,7 +672,6 @@ p {
   box-shadow:
     0 8px 22px rgba(0, 0, 0, 0.42),
     inset 0 0 0 1px rgba(255, 232, 166, 0.06);
-  backdrop-filter: blur(8px);
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
@@ -739,6 +739,7 @@ body:not(.is-playing) .stage-ad {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .stage-ad-copy small {

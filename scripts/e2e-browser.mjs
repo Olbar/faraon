@@ -201,11 +201,21 @@ const jump = await evaluate(`(() => {
 console.log("jump", jump);
 if (jump.jumpsUsed < 1) throw new Error("Прыжок не сработал");
 
-await sleep(1800);
+await sleep(180);
+await evaluate(`(() => {
+  const p = window.__pyramid.state.player;
+  p.x = 300;
+  p.y = 596;
+  p.vx = 0;
+  p.vy = 0;
+  p.onGround = true;
+  p.jumpsUsed = 0;
+})()`);
+await sleep(120);
 await tapKey("Space", " ", 32, 90);
-await sleep(80);
+await sleep(110);
 await tapKey("Space", " ", 32, 90);
-await sleep(240);
+await sleep(320);
 const doubleJump = await evaluate(`(() => {
   const p = window.__pyramid.state.player;
   return { y: p.y, jumpsUsed: p.jumpsUsed, jumping: p.isJumping() };
@@ -241,6 +251,10 @@ if (climbed.y >= ladder.startY - 30 || !climbed.onLadder) {
 await evaluate(`(() => {
   const app = window.__pyramid;
   const p = app.state.player;
+  app.state.game.health = 2;
+  p.health = 2;
+  app.state.hudSignature = "";
+  app.refreshHud();
   p.x = 1130;
   p.y = 596;
   p.vx = 0;
@@ -258,10 +272,15 @@ const afterDoor = await evaluate(`(() => {
     hud: document.querySelector('#hud-room-number').textContent,
     playerX: app.state.player.x,
     visited: app.state.game.visitedCount(),
+    health: app.state.game.health,
+    playerHealth: app.state.player.health,
   };
 })()`);
 console.log("after door", afterDoor);
 if (afterDoor.room !== 2) throw new Error("Переход в следующую комнату не сработал");
+if (afterDoor.health !== 2 || afterDoor.playerHealth !== 2) {
+  throw new Error("Здоровье восстановилось при переходе в новую комнату");
+}
 
 await tapKey("KeyM", "m", 77, 60);
 await sleep(250);
@@ -312,12 +331,16 @@ const afterReload = await evaluate(`(() => {
     room: app.state.game.currentRoom,
     secrets: app.state.game.collectedCount(),
     hasItem: app.state.game.inventoryHas(${JSON.stringify(beforeReload.item)}),
+    health: app.state.game.health,
     tutorialOpen: document.querySelector('#tutorial-screen').classList.contains('is-open'),
   };
 })()`);
 console.log("after reload", afterReload);
 if (afterReload.secrets !== beforeReload.secrets || !afterReload.hasItem) {
   throw new Error("Инвентарь не восстановился");
+}
+if (afterReload.health !== 2) {
+  throw new Error("Здоровье не восстановилось из сохранения");
 }
 
 await cdp.send("Emulation.setDeviceMetricsOverride", {

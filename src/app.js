@@ -285,6 +285,7 @@ const state = {
   touch: new TouchControls(),
   controls: null,
   hudSignature: "",
+  promptText: null,
   lastFrame: 0,
   roomBannerTimer: 0,
   autosaveTimer: 0,
@@ -462,7 +463,7 @@ function startSession(game) {
   document.body.classList.add("is-playing");
   document.body.classList.remove("is-menu");
 
-  game.health = game.maxHealth;
+  if (game.health <= 0) game.respawn();
   game.evaluateAchievements({ silent: true });
   game.autosave();
 
@@ -491,7 +492,6 @@ function prepareRoomEntry(options = {}) {
   const { game } = state;
   if (!game) return;
   const room = game.room;
-  game.health = game.maxHealth;
   game.autosave();
   state.player = createPlayer({
     difficulty: game.difficultyData,
@@ -596,7 +596,6 @@ function updatePlaying(delta) {
   checkPuzzlePlates();
   checkHazards();
   checkEnemies();
-  updateInteractionPrompt();
 
   const keyboardInput = state.keyboard.getInput();
   if (keyboardInput.interact && !state.interactPrev) {
@@ -885,6 +884,16 @@ function getNearSecret() {
   return null;
 }
 
+function showInteractionPrompt(text) {
+  const prompt = $("#interaction-prompt");
+  if (!prompt) return;
+  if (state.promptText !== text) {
+    $("#interaction-text").textContent = text;
+    state.promptText = text;
+  }
+  if (prompt.hidden) prompt.hidden = false;
+}
+
 function updateInteractionPrompt() {
   if (!state.game || state.mode !== "playing" || isPaused()) {
     hideInteractionPrompt();
@@ -894,8 +903,7 @@ function updateInteractionPrompt() {
   const secret = getNearSecret();
   state.nearSecret = secret;
   if (secret) {
-    $("#interaction-text").textContent = DYNAMIC_TEXT.examineWall();
-    $("#interaction-prompt").hidden = false;
+    showInteractionPrompt(DYNAMIC_TEXT.examineWall());
     state.nearDoor = null;
     return;
   }
@@ -918,14 +926,15 @@ function updateInteractionPrompt() {
     text = DYNAMIC_TEXT.previousRoomPrompt(near.target.name);
   }
 
-  const prompt = $("#interaction-prompt");
-  $("#interaction-text").textContent = text;
-  prompt.hidden = false;
+  showInteractionPrompt(text);
 }
 
 function hideInteractionPrompt() {
   const prompt = $("#interaction-prompt");
-  if (prompt) prompt.hidden = true;
+  if (prompt && state.promptText !== null) {
+    prompt.hidden = true;
+    state.promptText = null;
+  }
   state.nearDoor = null;
   state.nearSecret = null;
 }
@@ -996,7 +1005,6 @@ function handleInteract() {
 function refreshHud() {
   const game = state.game;
   if (!game) return;
-  updateAdButton();
   const health = Math.max(0, Math.min(game.maxHealth, game.health));
   const signature = [
     game.currentRoom,
@@ -1008,6 +1016,7 @@ function refreshHud() {
   ].join("|");
   if (signature === state.hudSignature) return;
   state.hudSignature = signature;
+  updateAdButton();
 
   const room = game.room;
   $("#hud-room-number").textContent = String(room.ordinal);
@@ -1051,7 +1060,7 @@ function updateAdButton() {
 
   if (!loading && !supported) {
     buttonState = "unavailable";
-    note = APP_TEXT.adPlatformNote();
+    note = APP_TEXT.adButtonGain();
   } else if (!loading && full) {
     buttonState = "full";
     note = APP_TEXT.adFull();

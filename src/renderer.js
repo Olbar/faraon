@@ -326,8 +326,6 @@ function drawTorch(ctx, x, y, time, color) {
   outerFlame.addColorStop(0.72, "rgba(246, 115, 42, 0.9)");
   outerFlame.addColorStop(1, "rgba(183, 55, 32, 0.45)");
   ctx.fillStyle = outerFlame;
-  ctx.shadowColor = "rgba(255, 148, 52, 0.8)";
-  ctx.shadowBlur = 18;
   ctx.beginPath();
   ctx.moveTo(x - 8, y - 20);
   ctx.quadraticCurveTo(x - 15, y - 35, x - 2, y - 23 - flameHeight);
@@ -342,7 +340,6 @@ function drawTorch(ctx, x, y, time, color) {
   inner.addColorStop(0.55, "#fff3a9");
   inner.addColorStop(1, "rgba(255, 201, 79, 0.5)");
   ctx.fillStyle = inner;
-  ctx.shadowBlur = 0;
   ctx.beginPath();
   ctx.moveTo(x - 4, y - 19);
   ctx.quadraticCurveTo(x - 7, y - 28, x - 1, y - 19 - flameHeight * 0.55);
@@ -401,7 +398,7 @@ function drawRoomMotif(ctx, room, accent, light, time = 0) {
 export class GameRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
     if (!this.ctx) throw new Error("Браузер не поддерживает холст.");
     this.canvas.width = WORLD.width;
     this.canvas.height = WORLD.height;
@@ -1157,9 +1154,15 @@ export class GameRenderer {
       if (platform.kind === "floor") continue;
 
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.5)";
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 7;
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = "#07050a";
+      roundedRect(ctx, platform.x + 3, platform.y + 8, platform.w, platform.h, 4);
+      ctx.fill();
+      ctx.globalAlpha = 0.2;
+      roundedRect(ctx, platform.x + 6, platform.y + 11, platform.w, platform.h, 4);
+      ctx.fill();
+      ctx.restore();
+
       const gradient = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.h);
       gradient.addColorStop(0, "#6a5b4c");
       gradient.addColorStop(0.18, "#493f3c");
@@ -1167,7 +1170,6 @@ export class GameRenderer {
       ctx.fillStyle = gradient;
       roundedRect(ctx, platform.x, platform.y, platform.w, platform.h, 4);
       ctx.fill();
-      ctx.restore();
 
       ctx.fillStyle = `${light}88`;
       ctx.fillRect(platform.x + 4, platform.y, platform.w - 8, 1.5);
@@ -1309,8 +1311,6 @@ export class GameRenderer {
     ctx.globalAlpha = 0.62;
     ctx.strokeStyle = "#fff8c8";
     ctx.lineWidth = 2.6;
-    ctx.shadowColor = "#ffd36b";
-    ctx.shadowBlur = 12;
     ctx.beginPath();
     for (let step = 0; step <= 16; step += 1) {
       const x = left + 12 + ((width - 24) * step) / 16;
@@ -1498,8 +1498,6 @@ export class GameRenderer {
       gradient.addColorStop(1, "#79756f");
 
       ctx.save();
-      ctx.shadowColor = "rgba(255, 255, 250, 0.5)";
-      ctx.shadowBlur = 10;
       ctx.fillStyle = gradient;
       ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
       ctx.lineWidth = 1;
@@ -1861,8 +1859,6 @@ export class GameRenderer {
     ctx.fillStyle = stone;
     ctx.strokeStyle = "#b9a17b";
     ctx.lineWidth = 1.3;
-    ctx.shadowColor = "rgba(0,0,0,0.5)";
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.moveTo(-27, -18);
     ctx.lineTo(-9, -29);
@@ -1875,7 +1871,6 @@ export class GameRenderer {
     ctx.fill();
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = "rgba(32, 25, 24, 0.72)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -1910,10 +1905,6 @@ export class GameRenderer {
       const glowColor = solved ? "#f9e2a4" : active ? "#79c9b8" : "#7d6a4b";
 
       ctx.save();
-      if (active || solved) {
-        ctx.shadowColor = glowColor;
-        ctx.shadowBlur = solved ? 24 : 14;
-      }
       ctx.fillStyle = active ? "rgba(121, 201, 184, 0.28)" : "rgba(44, 35, 27, 0.92)";
       ctx.strokeStyle = glowColor;
       ctx.lineWidth = 1.3;
@@ -2158,8 +2149,6 @@ export class GameRenderer {
       ctx.save();
       ctx.translate(x + w / 2, y + h * 0.65);
       ctx.fillStyle = `${light}dd`;
-      ctx.shadowColor = light;
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(-9, -11);
       ctx.lineTo(8, 0);
@@ -2312,12 +2301,9 @@ export class GameRenderer {
     ctx.stroke();
 
     ctx.fillStyle = "#ffce73";
-    ctx.shadowColor = "#ff9c5b";
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.ellipse(3, -12, 2.6, 1.8, -0.15, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
     ctx.fillStyle = "#f6e7c4";
     ctx.beginPath();
@@ -2472,13 +2458,10 @@ export class GameRenderer {
     ctx.fillStyle = shell;
     ctx.strokeStyle = "rgba(7, 6, 8, 0.98)";
     ctx.lineWidth = 1.8;
-    ctx.shadowColor = "rgba(151, 227, 190, 0.24)";
-    ctx.shadowBlur = 11;
     ctx.beginPath();
     ctx.ellipse(-1, 1, 21.5, 13.5, 0, 0, TAU);
     ctx.fill();
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     ctx.save();
     ctx.beginPath();
@@ -2597,13 +2580,10 @@ export class GameRenderer {
     ctx.stroke();
 
     ctx.fillStyle = "#ffcf78";
-    ctx.shadowColor = "#f08a43";
-    ctx.shadowBlur = 9;
     ctx.beginPath();
     ctx.arc(24.5, -2.5, 1.45, 0, TAU);
     ctx.arc(24.5, 2.5, 1.45, 0, TAU);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
     ctx.strokeStyle = `${accent}88`;
     ctx.lineWidth = 1;
@@ -2694,8 +2674,6 @@ export class GameRenderer {
       ctx.scale(itemScale, itemScale);
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      ctx.shadowColor = color;
-      ctx.shadowBlur = faint ? 4 + near * 8 : 18;
       ctx.strokeStyle = "#17100f";
       ctx.lineWidth = 2.2;
 
@@ -3582,8 +3560,6 @@ export class GameRenderer {
 
       const flicker = 1 + Math.sin(time * 13) * 0.08;
       ctx.save();
-      ctx.shadowColor = "rgba(255, 143, 44, 0.85)";
-      ctx.shadowBlur = 15;
       const outer = ctx.createLinearGradient(0, -52, 0, -18);
       outer.addColorStop(0, "rgba(255, 249, 190, 0.98)");
       outer.addColorStop(0.28, "rgba(255, 203, 82, 0.97)");
@@ -3604,7 +3580,6 @@ export class GameRenderer {
       inner.addColorStop(0.48, "#fff2a8");
       inner.addColorStop(1, "rgba(255, 196, 69, 0.42)");
       ctx.fillStyle = inner;
-      ctx.shadowBlur = 4;
       ctx.beginPath();
       ctx.moveTo(-3.2, -20);
       ctx.bezierCurveTo(-5.2, -28, -4, -35, -1.4, -41);
